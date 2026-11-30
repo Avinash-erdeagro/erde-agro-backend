@@ -30,8 +30,8 @@ class SatelliteServiceError(Exception):
 
 
 # Band -> display name for the map-layers API. Only these bands are exposed;
-# bands 2 (Vegetation Cover), 11 (Variable Rate Irrigation) and 13 (Leaf
-# Temperature) are still rendered/stored but withheld from the API.
+# bands 2 (Vegetation Cover) and 11 (Variable Rate Irrigation) are still
+# rendered/stored but withheld from the API.
 API_MAP_LAYER_NAMES = {
     3: "Soil Moisture",
     4: "Leaf N",
@@ -42,6 +42,7 @@ API_MAP_LAYER_NAMES = {
     9: "Soil Water Potential",
     10: "Moisture Status",
     12: "Soil Temp Daily",
+    13: "Leaf Temp Daily",
 }
 
 # Display units per layer, keyed by band. Universal scientific notation — sent
@@ -57,6 +58,7 @@ API_MAP_LAYER_UNITS = {
     9: "pF",          # Soil Water Potential
     10: "",           # Moisture Status (categorical)
     12: "°C",         # Soil Temp Daily
+    13: "°C",         # Leaf Temp Daily
 }
 
 
