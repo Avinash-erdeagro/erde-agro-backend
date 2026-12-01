@@ -6,7 +6,11 @@ from satelliteapp.models import (
     SatelliteFarmNotification,
     SatelliteResult,
 )
-from satelliteapp.services.metrics import calculate_crop_growth, calculate_soil_moisture
+from satelliteapp.services.metrics import (
+    calculate_crop_growth,
+    calculate_soil_moisture,
+    mm_to_litres,
+)
 from satelliteapp.services.utils import to_float
 
 def _frequency_window_days(notification_type: str) -> int:
@@ -45,6 +49,7 @@ def _notification_allowed(
 def _build_plan_irrigation_details(
     observation_date: date,
     data_json: dict[str, Any] | None,
+    area_acres: float | None,
 ) -> dict[str, Any] | None:
     if not data_json:
         return None
@@ -64,6 +69,7 @@ def _build_plan_irrigation_details(
             {
                 "date": (observation_date + timedelta(days=day_offset + 1)).isoformat(),
                 "amount": amount,
+                "amount_litres": mm_to_litres(amount, area_acres),
             }
         )
 
@@ -154,9 +160,11 @@ def build_notification_payloads_for_result(
             "vegetation_cover": vegetation_cover,
         }
 
+    farm = satellite_result.order_farm.farm if satellite_result.order_farm else None
     irrigation_details = _build_plan_irrigation_details(
         observation_date=observation_date,
         data_json=data_json,
+        area_acres=farm.area if farm else None,
     )
     if (
         irrigation_details is not None

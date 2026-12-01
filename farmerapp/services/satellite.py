@@ -12,6 +12,7 @@ from satelliteapp.services.metrics import (
     calculate_average_temperature,
     calculate_crop_growth,
     calculate_soil_moisture,
+    mm_to_litres,
 )
 from satelliteapp.services.utils import to_float
 from satelliteapp.services.event_text import resolve_event_text
@@ -147,6 +148,7 @@ def fetch_farm_insights(*, farm_id: int, observation_date: str, language_code=No
     result = (
         SatelliteResult.objects
         .filter(order_farm__farm_id=farm_id, observation_date=obs_date)
+        .select_related("order_farm__farm")
         .order_by("-created_at")
         .first()
     )
@@ -191,6 +193,9 @@ def fetch_farm_insights(*, farm_id: int, observation_date: str, language_code=No
             {
                 "date": irrigation_advisory["date"].isoformat(),
                 "amount": irrigation_advisory["amount"],
+                "amount_litres": mm_to_litres(
+                    irrigation_advisory["amount"], result.order_farm.farm.area
+                ),
             }
             if irrigation_advisory is not None
             else None

@@ -64,6 +64,16 @@ def calculate_average_temperature(data_json: dict[str, Any] | None) -> float | N
     return (air_temperature_min_24 + air_temperature_max_24) / 2
 
 
+SQ_METRES_PER_ACRE = 4046.8564224
+
+
+def mm_to_litres(amount_mm: float | None, area_acres: float | None) -> int | None:
+    """1 mm of water over 1 m² is 1 litre."""
+    if amount_mm is None or not area_acres:
+        return None
+    return round(amount_mm * area_acres * SQ_METRES_PER_ACRE)
+
+
 def build_irrigation_advisory(
     observation_date,
     data_json: dict[str, Any] | None,
