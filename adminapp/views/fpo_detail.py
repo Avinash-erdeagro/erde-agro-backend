@@ -5,6 +5,8 @@ Single-FPO views for the super-admin FPO detail page — SUPER_ADMIN only.
   GET /super-admin/fpos/<id>/farms/    every farm with crop details, satellite status,
                                        boundary and data-quality issues (overlaps etc.)
   GET /super-admin/fpos/<id>/farmers/  every farmer with farm count and total area
+  GET /super-admin/farmers/independent/  farmers not in any FPO / organization
+  GET /super-admin/farmers/<id>/farms/   one farmer's farms (same rows as the FPO farms list)
 """
 
 import json
@@ -163,6 +165,41 @@ class SuperAdminFPODetailView(APIView):
         )
 
 
+def farm_rows(farms):
+    """Farm rows with crop, satellite status, boundary and data-quality issues."""
+    farms = list(farms)
+    issues_by_farm = check_farms(farms)
+
+    result = []
+    for farm in farms:
+        farmer = farm.farmer.farmer_profile
+        crop = farm.active_crops[0] if farm.active_crops else None
+        sub = current_subscription(farm)
+        result.append(
+            {
+                "id": farm.id,
+                "farm_name": farm.farm_name,
+                "farmer_id": farmer.id,
+                "farmer_name": farmer.farmer_name,
+                "area": round(farm.area or 0, 2),
+                "crop": crop_details(crop),
+                "soil_type": farm.soil_type.name if farm.soil_type else None,
+                "irrigation_type": farm.irrigation_type.name if farm.irrigation_type else None,
+                "satellite_status": sub.status if sub else NOT_SENT,
+                "subscription_end": sub.subscription_end.isoformat() if sub else None,
+                "failure_reason": sub.failure_reason if sub else None,
+                "latest_observation_date": (
+                    farm.latest_observation_date.isoformat()
+                    if farm.latest_observation_date
+                    else None
+                ),
+                "boundary": json.loads(farm.boundary.geojson) if farm.boundary else None,
+                "issues": issues_by_farm.get(farm.id, []),
+            }
+        )
+    return result
+
+
 class SuperAdminFPOFarmsView(APIView):
     """GET /super-admin/fpos/<id>/farms/ — farms with crop, satellite status, boundary and issues."""
 
@@ -173,36 +210,7 @@ class SuperAdminFPOFarmsView(APIView):
         if fpo is None:
             return _fpo_not_found()
 
-        farms = list(_fpo_farms(fpo))
-        issues_by_farm = check_farms(farms)
-
-        result = []
-        for farm in farms:
-            farmer = farm.farmer.farmer_profile
-            crop = farm.active_crops[0] if farm.active_crops else None
-            sub = current_subscription(farm)
-            result.append(
-                {
-                    "id": farm.id,
-                    "farm_name": farm.farm_name,
-                    "farmer_id": farmer.id,
-                    "farmer_name": farmer.farmer_name,
-                    "area": round(farm.area or 0, 2),
-                    "crop": crop_details(crop),
-                    "soil_type": farm.soil_type.name if farm.soil_type else None,
-                    "irrigation_type": farm.irrigation_type.name if farm.irrigation_type else None,
-                    "satellite_status": sub.status if sub else NOT_SENT,
-                    "subscription_end": sub.subscription_end.isoformat() if sub else None,
-                    "failure_reason": sub.failure_reason if sub else None,
-                    "latest_observation_date": (
-                        farm.latest_observation_date.isoformat()
-                        if farm.latest_observation_date
-                        else None
-                    ),
-                    "boundary": json.loads(farm.boundary.geojson) if farm.boundary else None,
-                    "issues": issues_by_farm.get(farm.id, []),
-                }
-            )
+        result = farm_rows(_fpo_farms(fpo))
 
         return api_response(
             success=True,
@@ -210,6 +218,30 @@ class SuperAdminFPOFarmsView(APIView):
             code=ResponseCode.FPO_FARMS_FETCHED,
             result=result,
         )
+
+
+def farmer_rows(farmers):
+    """Farmer list rows with farm count and total area."""
+    farmers = (
+        farmers.select_related("locality")
+        .annotate(
+            farm_count=Count("app_user__farms", distinct=True),
+            total_area=Sum("app_user__farms__area"),
+        )
+        .order_by("farmer_name")
+    )
+    return [
+        {
+            "id": f.id,
+            "farmer_name": f.farmer_name,
+            "contact_number": f.contact_number,
+            "district": f.locality.district if f.locality else None,
+            "state": f.locality.state if f.locality else None,
+            "farm_count": f.farm_count,
+            "total_area": round(f.total_area or 0, 2),
+        }
+        for f in farmers
+    ]
 
 
 class SuperAdminFPOFarmersView(APIView):
@@ -221,32 +253,67 @@ class SuperAdminFPOFarmersView(APIView):
         if not FpoProfile.objects.filter(pk=pk).exists():
             return _fpo_not_found()
 
-        farmers = (
-            FarmerProfile.objects.filter(registered_with_fpo_id=pk)
-            .select_related("locality")
-            .annotate(
-                farm_count=Count("app_user__farms", distinct=True),
-                total_area=Sum("app_user__farms__area"),
-            )
-            .order_by("farmer_name")
-        )
-
-        result = [
-            {
-                "id": f.id,
-                "farmer_name": f.farmer_name,
-                "contact_number": f.contact_number,
-                "district": f.locality.district if f.locality else None,
-                "state": f.locality.state if f.locality else None,
-                "farm_count": f.farm_count,
-                "total_area": round(f.total_area or 0, 2),
-            }
-            for f in farmers
-        ]
+        result = farmer_rows(FarmerProfile.objects.filter(registered_with_fpo_id=pk))
 
         return api_response(
             success=True,
             message=f"{len(result)} farmer(s) found.",
             code=ResponseCode.FPO_FARMERS_FETCHED,
             result=result,
+        )
+
+
+class SuperAdminIndependentFarmersView(APIView):
+    """GET /super-admin/farmers/independent/ — farmers not registered with any FPO
+    (and therefore not under any organization)."""
+
+    permission_classes = [IsSuperAdmin]
+
+    def get(self, request):
+        result = farmer_rows(FarmerProfile.objects.filter(registered_with_fpo__isnull=True))
+        return api_response(
+            success=True,
+            message=f"{len(result)} farmer(s) found.",
+            code=ResponseCode.INDEPENDENT_FARMERS_FETCHED,
+            result=result,
+        )
+
+
+class SuperAdminFarmerFarmsView(APIView):
+    """GET /super-admin/farmers/<id>/farms/ — one farmer's info and farms (any farmer)."""
+
+    permission_classes = [IsSuperAdmin]
+
+    def get(self, request, pk):
+        farmer = (
+            FarmerProfile.objects.select_related("locality", "registered_with_fpo")
+            .filter(pk=pk)
+            .first()
+        )
+        if farmer is None:
+            return api_response(
+                success=False,
+                message="Farmer not found.",
+                code=ResponseCode.FARMER_NOT_FOUND,
+                result=None,
+                status_code=404,
+            )
+
+        farms = farm_rows(with_farm_details(Farm.objects.filter(farmer__farmer_profile=farmer)))
+        fpo = farmer.registered_with_fpo
+
+        return api_response(
+            success=True,
+            message=f"{len(farms)} farm(s) found.",
+            code=ResponseCode.FARMER_FARMS_FETCHED,
+            result={
+                "farmer": {
+                    "id": farmer.id,
+                    "farmer_name": farmer.farmer_name,
+                    "contact_number": farmer.contact_number,
+                    "locality": _locality(farmer.locality),
+                    "fpo": {"id": fpo.id, "fpo_name": fpo.fpo_name} if fpo else None,
+                },
+                "farms": farms,
+            },
         )

@@ -155,6 +155,23 @@ IRRIWATCH_ORDER_COMPANY_UUID = config(
     default="ee96b1c7-43c6-4829-b934-d69f74e397bb",
 )
 
+# Email (SMTP). All optional: with EMAIL_HOST empty, emails are skipped and
+# the reason is stored on the record that wanted to send them.
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = config("EMAIL_HOST", default="")
+EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
+EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
+EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=20, cast=int)
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="")
+
+_csv = lambda value: [item.strip() for item in value.split(",") if item.strip()]  # noqa: E731
+
+# Who gets told that farms were ordered via the API and data should be started.
+IRRIWATCH_ACTIVATION_EMAIL_TO = config("IRRIWATCH_ACTIVATION_EMAIL_TO", default="", cast=_csv)
+IRRIWATCH_ACTIVATION_EMAIL_CC = config("IRRIWATCH_ACTIVATION_EMAIL_CC", default="", cast=_csv)
+
 # S3 bucket for satellite GeoTIFF uploads (dedicated bucket; required)
 SATELLITE_DATA_S3_BUCKET = config("SATELLITE_DATA_S3_BUCKET")
 

@@ -8,6 +8,7 @@ from satelliteapp.models import (
     SatelliteFarmAlert,
     SatelliteFarmNotification,
     SatelliteMapLayer,
+    SatelliteActivationRequest,
 )
 
 
@@ -70,3 +71,14 @@ class SatelliteMapLayerAdmin(admin.ModelAdmin):
     list_display = ("id", "order_farm", "observation_date", "created_at")
     search_fields = ("order_farm__irriwatch_field_uuid",)
     ordering = ("-created_at",)
+
+
+@admin.register(SatelliteActivationRequest)
+class SatelliteActivationRequestAdmin(admin.ModelAdmin):
+    list_display = ("id", "requested_by", "subscription_months", "farm_count", "email_sent_at", "created_at")
+    readonly_fields = ("created_at",)
+    ordering = ("-created_at",)
+
+    @admin.display(description="Farms")
+    def farm_count(self, obj):
+        return len(obj.farm_ids or [])

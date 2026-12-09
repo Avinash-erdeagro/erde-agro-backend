@@ -47,6 +47,15 @@ class FarmSatelliteSubscription(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True)
     failure_reason = models.TextField(null=True, blank=True)
 
+    # Set when the subscription was created/used by a super-admin activation request.
+    activation_request = models.ForeignKey(
+        "satelliteapp.SatelliteActivationRequest",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="subscriptions",
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

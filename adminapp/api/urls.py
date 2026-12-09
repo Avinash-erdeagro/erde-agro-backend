@@ -22,7 +22,10 @@ from adminapp.views import (
     SuperAdminFarmInspectView,
     SuperAdminFPODetailView,
     SuperAdminFPOFarmersView,
+    SuperAdminFarmerFarmsView,
     SuperAdminFPOFarmsView,
+    SuperAdminIndependentFarmersView,
+    SuperAdminSatelliteActivationView,
     # Stats
     FPOAreaStatsView,
     FPOStatsView,
@@ -63,6 +66,13 @@ urlpatterns = [
     path("fpos/<int:pk>/farms/", SuperAdminFPOFarmsView.as_view(), name="fpo-farms"),
     path("fpos/<int:pk>/farmers/", SuperAdminFPOFarmersView.as_view(), name="fpo-farmers"),
     path("farms/<int:pk>/inspect/", SuperAdminFarmInspectView.as_view(), name="farm-inspect"),
+    path("farmers/independent/", SuperAdminIndependentFarmersView.as_view(), name="independent-farmers"),
+    path("farmers/<int:pk>/farms/", SuperAdminFarmerFarmsView.as_view(), name="farmer-farms"),
+    path(
+        "satellite/activate/",
+        SuperAdminSatelliteActivationView.as_view(),
+        name="satellite-activate",
+    ),
 
     # ── Stats ─────────────────────────────────────────────────────────────────
     path("stats/overview/", PlatformOverviewStatsView.as_view(), name="stats-overview"),
