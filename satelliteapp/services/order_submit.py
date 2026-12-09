@@ -34,14 +34,18 @@ def field_name(farm):
     return f"farm-{farm.id}"
 
 
-def get_fpo_farms(fpo):
+def with_order_details(farms):
+    """Load what build_feature needs (soil, irrigation, active crop)."""
     active_crops = FarmCrop.objects.filter(is_active=True).select_related("primary_crop")
     return (
-        Farm.objects.filter(farmer__farmer_profile__registered_with_fpo=fpo)
-        .select_related("soil_type", "irrigation_type")
+        farms.select_related("soil_type", "irrigation_type")
         .prefetch_related(Prefetch("crops", queryset=active_crops, to_attr="active_crops"))
         .order_by("id")
     )
+
+
+def get_fpo_farms(fpo):
+    return with_order_details(Farm.objects.filter(farmer__farmer_profile__registered_with_fpo=fpo))
 
 
 def build_feature(farm):
@@ -86,17 +90,21 @@ def get_reusable_subscription(farm):
     return existing
 
 
-def get_or_create_subscription(farm, fpo, months):
+def get_or_create_subscription(farm, months, payment_reference, activation_request=None):
     existing = get_reusable_subscription(farm)
     if existing:
+        if activation_request is not None:
+            existing.activation_request = activation_request
+            existing.save(update_fields=["activation_request", "updated_at"])
         return existing
 
     return FarmSatelliteSubscription.objects.create(
         farm=farm,
         subscription_start=timezone.now().date(),
         subscription_duration_months=months,
-        payment_reference=f"FPO-BULK-{fpo.id}",
+        payment_reference=payment_reference,
         status=SatelliteSubscriptionStatus.PAID,
+        activation_request=activation_request,
     )
 
 
@@ -155,10 +163,23 @@ def _submit_batch(company_uuid, batch, report):
     report["orders"].append(order_uuid)
 
 
-def submit_fpo(fpo, company_uuid, months, batch_size=50, dry_run=False):
-    """Send all eligible farms of one FPO to IrriWatch, in batches of `batch_size`."""
+def submit_farms(
+    farms,
+    company_uuid,
+    months,
+    payment_reference,
+    batch_size=50,
+    dry_run=False,
+    activation_request=None,
+    label="",
+):
+    """Send the eligible farms to IrriWatch, one order per `batch_size` farms.
+
+    `farms` must be loaded with with_order_details(). Ineligible farms are
+    reported as skipped and never get a subscription.
+    """
     report = {
-        "fpo": str(fpo),
+        "fpo": label,
         "submitted": [],
         "unmapped": [],
         "skipped": [],
@@ -168,7 +189,7 @@ def submit_fpo(fpo, company_uuid, months, batch_size=50, dry_run=False):
     }
 
     eligible = []
-    for farm in get_fpo_farms(fpo):
+    for farm in farms:
         try:
             feature = build_feature(farm)
             get_reusable_subscription(farm)
@@ -187,12 +208,29 @@ def submit_fpo(fpo, company_uuid, months, batch_size=50, dry_run=False):
             continue
 
         batch = [
-            (farm, feature, get_or_create_subscription(farm, fpo, months))
+            (
+                farm,
+                feature,
+                get_or_create_subscription(farm, months, payment_reference, activation_request),
+            )
             for farm, feature in chunk
         ]
         _submit_batch(company_uuid, batch, report)
 
     return report
+
+
+def submit_fpo(fpo, company_uuid, months, batch_size=50, dry_run=False):
+    """Send all eligible farms of one FPO to IrriWatch, in batches of `batch_size`."""
+    return submit_farms(
+        get_fpo_farms(fpo),
+        company_uuid,
+        months,
+        payment_reference=f"FPO-BULK-{fpo.id}",
+        batch_size=batch_size,
+        dry_run=dry_run,
+        label=str(fpo),
+    )
 
 
 def submit_fpos(fpo_ids, company_uuid, months, batch_size=50, dry_run=False):

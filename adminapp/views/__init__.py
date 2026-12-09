@@ -15,7 +15,9 @@ from .farm_inspect import SuperAdminFarmInspectView
 from .fpo_detail import (
     SuperAdminFPODetailView,
     SuperAdminFPOFarmersView,
+    SuperAdminFarmerFarmsView,
     SuperAdminFPOFarmsView,
+    SuperAdminIndependentFarmersView,
 )
 from .notifications import DeviceTokenStatsView, UserNotificationCoverageView
 from .org_data import (
@@ -24,6 +26,7 @@ from .org_data import (
     HierarchyFarmerDetailView,
     HierarchyFarmerListView,
 )
+from .satellite_activation import SuperAdminSatelliteActivationView
 from .payments import FPOSubscriptionDetailView, SatellitePlanListView, SubscriptionSummaryView
 from .stats import FPOAreaStatsView, FPOStatsView, PlatformOverviewStatsView
 
@@ -50,6 +53,9 @@ __all__ = [
     "SuperAdminFPOFarmsView",
     "SuperAdminFPOFarmersView",
     "SuperAdminFarmInspectView",
+    "SuperAdminIndependentFarmersView",
+    "SuperAdminFarmerFarmsView",
+    "SuperAdminSatelliteActivationView",
     # Stats
     "PlatformOverviewStatsView",
     "FPOStatsView",

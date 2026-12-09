@@ -18,6 +18,7 @@ from .notifications import (
 from .maplayers import (
     SatelliteMapLayer,
 )
+from .activation import SatelliteActivationRequest
 
 __all__ = [
     "Company",
@@ -32,4 +33,5 @@ __all__ = [
     "SatelliteFarmNotificationPushStatus",
     "SatelliteFarmNotification",
     "SatelliteMapLayer",
+    "SatelliteActivationRequest",
 ]
