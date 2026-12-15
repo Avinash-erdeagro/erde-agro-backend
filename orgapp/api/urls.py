@@ -1,5 +1,6 @@
 from django.urls import path
 
+from orgapp.api.views.branding import OrgBrandingView
 from orgapp.api.views.farmers import OrgFarmerFarmsListView, OrgFpoFarmersListView
 from orgapp.api.views.overview import OrgOverviewView
 from orgapp.api.views.satellite import (
@@ -11,6 +12,7 @@ from orgapp.api.views.satellite import (
 from orgapp.api.views.tree import OrgTreeRootView, OrgUnitChildrenView
 
 urlpatterns = [
+    path("branding/", OrgBrandingView.as_view(), name="org-branding"),
     path("tree/", OrgTreeRootView.as_view(), name="org-tree-root"),
     path("units/<int:unit_id>/children/", OrgUnitChildrenView.as_view(), name="org-unit-children"),
     path("fpos/<int:fpo_id>/farmers/", OrgFpoFarmersListView.as_view(), name="org-fpo-farmers"),
