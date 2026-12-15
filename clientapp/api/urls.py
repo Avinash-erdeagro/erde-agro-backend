@@ -1,5 +1,6 @@
 from django.urls import path
 
+from clientapp.api.views.branding import ClientBrandingView
 from clientapp.api.views.overview import ClientOverviewView
 from clientapp.api.views.satellite import (
     ClientFarmBoundariesView,
@@ -15,6 +16,7 @@ from clientapp.api.views.farmers import (
 )
 
 urlpatterns = [
+    path("branding/", ClientBrandingView.as_view(), name="client-branding"),
     path("overview/", ClientOverviewView.as_view(), name="client-overview"),
     path(
         "farmers/filter-states/",

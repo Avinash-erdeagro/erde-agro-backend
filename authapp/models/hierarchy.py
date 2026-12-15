@@ -5,6 +5,12 @@ class Organization(models.Model):
     """Root tenant that owns a hierarchy configuration."""
 
     name = models.CharField(max_length=255, unique=True)
+    logo = models.ImageField(
+        upload_to="branding/organizations/",
+        blank=True,
+        null=True,
+        help_text="Shown in the header of this organization's dashboard. Empty = Erde Agro logo.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

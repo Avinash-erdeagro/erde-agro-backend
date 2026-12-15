@@ -18,6 +18,18 @@ class ClientProfile(models.Model):
         related_name="client_profile",
     )
     client_name = models.CharField(max_length=255)
+    logo = models.ImageField(
+        upload_to="branding/clients/",
+        blank=True,
+        null=True,
+        help_text="Shown in the header of this client's dashboard. Empty = Erde Agro logo.",
+    )
+    tagline = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Short line shown next to the logo on this client's dashboard. Needs a logo.",
+    )
     contact_person_name = models.CharField(max_length=255, blank=True, default="")
     email = models.EmailField(blank=True, default="")
     is_active = models.BooleanField(default=True)
