@@ -6,6 +6,7 @@ from authapp.models.hierarchy import (
     OrgMembership,
     OrgUnit,
     OrgUnitFPO,
+    OrgUnitFarmer,
     Organization,
     FieldOfficer
 )
@@ -80,3 +81,13 @@ class FieldOfficerAdmin(admin.ModelAdmin):
     @admin.display(description="Farmers", ordering="_farmer_count")
     def farmer_count(self, obj):
         return obj._farmer_count
+
+
+@admin.register(OrgUnitFarmer)
+class OrgUnitFarmerAdmin(admin.ModelAdmin):
+    list_display = ["id", "farmer", "org_unit", "source", "details", "joined_at"]
+    list_filter = ["source", "org_unit__organization", "org_unit"]
+    search_fields = ["farmer__farmer_name", "farmer__contact_number"]
+    list_select_related = ["farmer", "org_unit__hierarchy_level"]
+    raw_id_fields = ["farmer", "org_unit"]
+    readonly_fields = ["joined_at"]

@@ -164,3 +164,52 @@ class FieldOfficer(models.Model):
 
     def __str__(self) -> str:
         return f"{self.officer_code} – {self.name}"
+
+
+class OrgUnitFarmer(models.Model):
+    """
+    Places a farmer directly under an OrgUnit, without an FPO in between
+    (e.g. a farmer selling rubber at a HADCL spoke, under their District Head).
+    Independent of FarmerProfile.registered_with_fpo: a farmer can have both.
+    """
+
+    class Source(models.TextChoices):
+        RUBBER_YARD = "RUBBER_YARD", "Rubber Yard"
+
+    org_unit = models.ForeignKey(
+        OrgUnit,
+        on_delete=models.PROTECT,
+        related_name="farmer_links",
+    )
+    farmer = models.ForeignKey(
+        "authapp.FarmerProfile",
+        on_delete=models.CASCADE,
+        related_name="org_unit_links",
+    )
+    source = models.CharField(
+        max_length=30,
+        choices=Source.choices,
+        help_text="Why the farmer is here: the system that added them.",
+    )
+    details = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=(
+            "Extra information from the source. Rubber Yard: the spoke where the farmer first "
+            'joined, e.g. {"spoke_code": "KA-SP-001", "spoke_name": "Diphu Spoke"}. '
+            "Never Aadhaar, phone or bank details."
+        ),
+    )
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["org_unit", "-joined_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["org_unit", "farmer", "source"],
+                name="authapp_farmer_once_per_unit_and_source",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.farmer} → {self.org_unit} ({self.get_source_display()})"
