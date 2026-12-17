@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "contentapp",
     "farmerapp",
     "billingapp",
+    "paymentsapp",
     "fpoapp",
     "satelliteapp",
     "notificationapp",
