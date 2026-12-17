@@ -3,7 +3,6 @@ from rest_framework import status
 from authapp.api.response_codes import ResponseCode
 from authapp.api.responses import api_response
 from authapp.api.views.base import BaseAPIView
-from authapp.models import FarmerProfile
 from integrationapp.api.permissions import HasRubberYardApiKey
 from integrationapp.api.serializers import (
     MobileQuerySerializer,
@@ -12,6 +11,7 @@ from integrationapp.api.serializers import (
     RubberYardLinkSerializer,
 )
 from integrationapp.services import (
+    find_farmer,
     find_farmers_by_mobile,
     get_rubber_yard_org_unit,
     link_farmer,
@@ -31,6 +31,14 @@ class RubberYardAPIView(BaseAPIView):
             message="This org unit is not part of the HADCL organization.",
             code=ResponseCode.VALIDATION_ERROR,
             status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+    def farmer_not_found(self):
+        return api_response(
+            success=False,
+            message="Farmer not found.",
+            code=ResponseCode.FARMER_NOT_FOUND,
+            status_code=status.HTTP_404_NOT_FOUND,
         )
 
 
@@ -84,14 +92,9 @@ class RubberYardFarmerLinkView(RubberYardAPIView):
         if org_unit is None:
             return self.wrong_org_unit()
 
-        farmer = FarmerProfile.objects.select_related("locality", "registered_with_fpo").filter(pk=farmer_id).first()
+        farmer = find_farmer(farmer_id)
         if farmer is None:
-            return api_response(
-                success=False,
-                message="Farmer not found.",
-                code=ResponseCode.FARMER_NOT_FOUND,
-                status_code=status.HTTP_404_NOT_FOUND,
-            )
+            return self.farmer_not_found()
 
         link_farmer(farmer=farmer, org_unit=org_unit, details=data["details"])
         return api_response(

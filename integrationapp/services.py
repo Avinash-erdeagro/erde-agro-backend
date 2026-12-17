@@ -2,7 +2,8 @@
 Server-to-server API for HADCL's Rubber Yard system.
 
 Rubber Yard's spokes look farmers up by mobile number, register new farmers,
-and link farmers to the HADCL org unit (district) the spoke is in. A farmer
+link farmers to the HADCL org unit (district) the spoke is in, and keep the bank
+accounts HADCL pays them to. A farmer
 doesn't need an FPO for this. Units outside RUBBER_YARD_ORGANIZATION_ID are refused.
 """
 
@@ -12,6 +13,8 @@ from django.db import transaction
 
 from authapp.models import AppUser, FarmerProfile, OrgUnit, OrgUnitFarmer
 from authapp.services import get_or_create_locality
+from paymentsapp.models import BankAccount
+from paymentsapp.services import save_bank_account
 
 User = get_user_model()
 
@@ -21,9 +24,13 @@ def find_farmers_by_mobile(contact_number: str):
     return (
         FarmerProfile.objects.filter(contact_number=contact_number)
         .select_related("locality", "registered_with_fpo")
-        .prefetch_related("org_unit_links")
+        .prefetch_related("org_unit_links", "app_user__bank_accounts")
         .order_by("id")
     )
+
+
+def find_farmer(farmer_id: int) -> FarmerProfile | None:
+    return FarmerProfile.objects.select_related("locality", "registered_with_fpo").filter(pk=farmer_id).first()
 
 
 def get_rubber_yard_org_unit(org_unit_id: int) -> OrgUnit | None:
@@ -66,3 +73,26 @@ def register_farmer(*, org_unit: OrgUnit, details: dict, validated_data: dict) -
     )
     link_farmer(farmer=farmer, org_unit=org_unit, details=details)
     return farmer
+
+
+@transaction.atomic
+def save_farmer_bank_account(
+    *, farmer: FarmerProfile, org_unit: OrgUnit, details: dict, added_by: str, bank_account: dict
+) -> BankAccount:
+    """Save the account and link the farmer: HADCL can only read the accounts of farmers linked to it."""
+    link_farmer(farmer=farmer, org_unit=org_unit, details=details)
+    return save_bank_account(app_user=farmer.app_user, added_by=added_by, details=bank_account)
+
+
+def find_bank_accounts(farmer_ids: list[int]):
+    """The active bank accounts of these farmers, only those linked to the HADCL organization."""
+    linked_farmers = OrgUnitFarmer.objects.filter(
+        farmer_id__in=farmer_ids,
+        source=OrgUnitFarmer.Source.RUBBER_YARD,
+        org_unit__organization_id=settings.RUBBER_YARD_ORGANIZATION_ID,
+    ).values("farmer_id")
+    return (
+        BankAccount.objects.filter(is_active=True, app_user__farmer_profile__in=linked_farmers)
+        .select_related("app_user__farmer_profile")
+        .order_by("app_user__farmer_profile")
+    )

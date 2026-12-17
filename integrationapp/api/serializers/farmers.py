@@ -32,12 +32,13 @@ class RubberYardFarmerSerializer(serializers.ModelSerializer):
     # The org units Rubber Yard has already placed this farmer under.
     linked_org_unit_ids = serializers.SerializerMethodField()
     fpo_name = serializers.CharField(source="registered_with_fpo.fpo_name", default="")
+    bank_account = serializers.SerializerMethodField()
 
     class Meta:
         model = FarmerProfile
         fields = [
             "farmer_id", "farmer_name", "contact_number", "village", "district",
-            "fpo_id", "fpo_name", "linked_org_unit_ids",
+            "fpo_id", "fpo_name", "linked_org_unit_ids", "bank_account",
         ]
         read_only_fields = fields
 
@@ -47,6 +48,13 @@ class RubberYardFarmerSerializer(serializers.ModelSerializer):
             for link in farmer.org_unit_links.all()
             if link.source == OrgUnitFarmer.Source.RUBBER_YARD
         ]
+
+    def get_bank_account(self, farmer):
+        """Enough for the operator to recognise it, never the full number. None if there isn't one."""
+        for account in farmer.app_user.bank_accounts.all():
+            if account.is_active:
+                return {"bank_name": account.bank_name, "last_digits": account.account_number[-4:]}
+        return None
 
 
 class SpokeDetailsSerializer(serializers.Serializer):
