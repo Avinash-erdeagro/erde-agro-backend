@@ -12,4 +12,5 @@ urlpatterns = [
     path("client/", include("clientapp.api.urls")),
     path("org/", include("orgapp.api.urls")),
     path("notifications/", include("notificationapp.urls")),
+    path("integration/", include("integrationapp.api.urls")),
 ]

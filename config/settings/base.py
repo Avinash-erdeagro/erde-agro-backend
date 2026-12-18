@@ -34,11 +34,13 @@ INSTALLED_APPS = [
     "contentapp",
     "farmerapp",
     "billingapp",
+    "paymentsapp",
     "fpoapp",
     "satelliteapp",
     "notificationapp",
     "clientapp",
     "orgapp",
+    "integrationapp",
 ]
 
 MIDDLEWARE = [
@@ -188,3 +190,8 @@ CELERY_TASK_SOFT_TIME_LIMIT = 300
 CELERY_TASK_TIME_LIMIT = 360
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TASK_DEFAULT_QUEUE = "default"
+
+# HADCL Rubber Yard (server-to-server): the key it sends in X-Api-Key, and the
+# HADCL organization whose org units it may place farmers under. Empty = disabled.
+RUBBER_YARD_API_KEY = config("RUBBER_YARD_API_KEY", default="")
+RUBBER_YARD_ORGANIZATION_ID = config("RUBBER_YARD_ORGANIZATION_ID", default=None, cast=lambda v: int(v) if v else None)

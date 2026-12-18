@@ -51,7 +51,12 @@ class FarmerProfile(models.Model):
 		related_name="farmer_profiles",
 	)
 	farmer_name = models.CharField(max_length=255)
-	contact_number = models.CharField(max_length=13, validators=[indian_mobile_validator])
+	contact_number = models.CharField(
+		max_length=13,
+		unique=True,
+		validators=[indian_mobile_validator],
+		error_messages={"unique": "A farmer with this contact number already exists."},
+	)
 	registered_with_fpo = models.ForeignKey(
 		FpoProfile,
 		on_delete=models.SET_NULL,
